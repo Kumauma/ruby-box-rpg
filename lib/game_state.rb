@@ -32,7 +32,9 @@ class GameState
     end
   end
 
-  attr_reader :manager, :motions, :message, :log, :patched, :patched_at, :selected
+  PATCH_NAMES = { power: "パワー", cheat: "チート" }.freeze
+
+  attr_reader :manager, :motions, :message, :log, :patch_kind, :patched_at, :selected
 
   def initialize
     @manager = WorldManager.new
@@ -53,19 +55,23 @@ class GameState
     @selected = index
   end
 
-  def patch(time)
-    return if @patched
-
-    @manager.apply_patch
-    @patched = true
+  def patch(kind, time)
+    name = PATCH_NAMES.fetch(kind)
+    previous = @manager.powers
+    @manager.apply_patch(kind)
+    current = @manager.powers
+    @patch_targets = current.each_index.select { |index| current[index] != previous[index] }
+    @patch_kind = kind
     @patched_at = time
     @message = if @manager.boxed?
-      "成功：チート世界だけが変化した！"
+      "成功：#{name}世界だけにパッチを適用"
     else
-      "問題：すべての世界にチートが適用されてしまった！"
+      "問題：#{name}パッチがすべての世界に適用された！"
     end
-    @log = "Hero#attack_power  /  ATK  #{@manager.powers.join('  ·  ')}"
+    @log = "Hero#attack_power  /  ATK  #{current.join('  ·  ')}"
   end
+
+  def patch_changed?(index) = @patch_targets.include?(index)
 
   def attack(indices, time)
     attacks = indices.filter_map do |index|
@@ -93,10 +99,11 @@ class GameState
 
   def clear
     @motions = @manager.worlds.map { |battle| Motion.new(battle) }
-    @patched = false
+    @patch_kind = nil
+    @patch_targets = []
     @patched_at = nil
     @selected = 0
-    @message = "チートパッチを当てると、どの世界が変わる？"
+    @message = "パッチを当てると、どの世界が変わる？"
     @log = "Hero#attack_power  /  ATK  #{@manager.powers.join('  ·  ')}"
   end
 end

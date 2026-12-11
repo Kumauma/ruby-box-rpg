@@ -4,12 +4,14 @@
 
 Ruby 4.0の新機能 × 2Dゲーム · Okayama.rb · 2026年12月11日
 
-3 つのダンジョンで同じチートパッチを試す 2D ピクセル RPG です。勇者の攻撃力は全員 100、敵の HP は全員 1000 から始まります。`Hero#attack_power` を 9999 に再定義して、どの世界まで変更が届くかを比べます。
+3 つのダンジョンで2 種類のパッチを試す 2D ピクセル RPG です。勇者の攻撃力は全員 100、敵の HP は全員 1000 から始まります。Power World 用のパッチは `Hero#attack_power` を 200 に、Cheat World 用のパッチは 9999 に再定義します。
 
-| 画面モード | パッチ後の ATK（左から） | 一斉攻撃後の敵 HP（左から） |
-| --- | --- | --- |
-| Without Ruby Box | 9999 / 9999 / 9999 | 0 / 0 / 0 |
-| With Ruby Box | 100 / 100 / 9999 | 900 / 900 / 0 |
+**W → P → Space** の順に押すと、二つのパッチの影響と戦闘結果を比べられます。
+
+| 画面モード | Power パッチ後の ATK | Cheat パッチ後の ATK | 一斉攻撃後の敵 HP |
+| --- | --- | --- | --- |
+| Without Ruby Box | 200 / 200 / 200 | 9999 / 9999 / 9999 | 0 / 0 / 0 |
+| With Ruby Box | 100 / 200 / 100 | 100 / 200 / 9999 | 900 / 800 / 0 |
 
 ## 実行画面
 
@@ -19,7 +21,7 @@ Ruby 4.0の新機能 × 2Dゲーム · Okayama.rb · 2026年12月11日
 
 ### With Ruby Box
 
-![Box モードの戦闘結果。敵 HP は左から 900、900、0。](docs/screenshots/with-ruby-box.png)
+![Box モードの戦闘結果。敵 HP は左から 900、800、0。](docs/screenshots/with-ruby-box.png)
 
 ## macOS Apple Silicon で起動
 
@@ -37,7 +39,8 @@ Bundler 4.0.20 が Ruby 環境にない場合、Bundler はロックファイル
 | --- | --- |
 | 1 / 2 / 3 | 対応する世界を選んで攻撃 |
 | Space | Attack All |
-| P | Apply Cheat Patch |
+| W | Apply Power Patch（ATK 200） |
+| P | Apply Cheat Patch（ATK 9999） |
 | B | Switch Mode |
 | R | 現在のモードをリセット |
 | Esc | 終了 |
@@ -49,7 +52,7 @@ Bundler 4.0.20 が Ruby 環境にない場合、Bundler はロックファイル
 起動時に `RUBY_BOX=1` を指定するので、画面右上の VM 状態は両モードで有効です。モード切り替えはアプリ内のクラスの読み込み先を切り替えます。
 
 - **Without Ruby Box** では、普通の匿名モジュールに読み込んだ 1 つの `Hero` クラスを 3 世界が共有します。
-- **With Ruby Box** では、3 個の `Ruby::Box.new` それぞれに同じ戦闘コードを `load` し、Cheat World の Box だけにパッチを読み込みます。
+- **With Ruby Box** では、3 個の `Ruby::Box.new` それぞれに同じ戦闘コードを `load` し、各パッチを対象の Box だけに読み込みます。Normal World は比較の基準として ATK 100 のままです。
 - リセットとモード切り替えは、新しいクラス定義と新しい戦闘状態を作ります。Gosu はメイン側でウィンドウと描画を担当します。
 
 Ruby Box は同一プロセス内でクラスなどの定義を分離する実験的機能です。プロセス全体を隔離する仕組みやセキュリティサンドボックスの機能はありません。このゲームは定義の分離を体験するためのデモです。 [Ruby 4.0 リリースノート](https://www.ruby-lang.org/ja/news/2025/12/25/ruby-4-0-0-released/) · [Ruby::Box 公式リファレンス](https://docs.ruby-lang.org/en/4.0/Ruby/Box.html)

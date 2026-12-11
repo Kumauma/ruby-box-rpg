@@ -34,7 +34,12 @@ class BattleRenderer
     @ui.label(state.manager.class_label(index), x + 17, 172, 16, color: ink, face: :mono)
     @ui.label("ATK", x + 378, 176, 14, color: ink, align: 1, face: :mono)
     power = battle.hero.attack_power
-    @ui.label(power, x + 378, 138, 34, color: power > 100 ? 0xffffca85 : 0xfff9f1e6, align: 1, face: :mono)
+    power_color = case power
+    when 200 then 0xffabe8c4
+    when 9999 then 0xffffca85
+    else 0xfff9f1e6
+    end
+    @ui.label(power, x + 378, 138, 34, color: power_color, align: 1, face: :mono)
 
     stage(state, battle, motion, index, x + 6, time, theme)
     hp(x + 17, "HERO", battle.hero_hp, motion.hero_hp, ink)
@@ -99,8 +104,8 @@ class BattleRenderer
       draw_monster(index, theme, idle_frame, monster_x, age, down)
     end
     sparks(x + 274, age, motion.damage) if age < 1.65
-    if state.patched_at && battle.hero.attack_power > 100
-      patch_effect(x, time - state.patched_at)
+    if state.patch_changed?(index)
+      patch_effect(x, time - state.patched_at, state.patch_kind)
     end
   end
 
@@ -114,7 +119,7 @@ class BattleRenderer
   end
 
   def sparks(x, age, damage)
-    cheat = damage > 100
+    cheat = damage == 9999
     rgb = cheat ? 0xff9ccb : 0xffefb6
     if age < 0.42
       8.times do |i|
@@ -129,12 +134,13 @@ class BattleRenderer
               align: 0.5, color: (alpha << 24) | rgb, face: :mono, z: 8)
   end
 
-  def patch_effect(x, age)
+  def patch_effect(x, age, kind)
     return if age >= 0.9
 
     alpha = ((1 - age / 0.9) * 110).to_i
-    @ui.rect(x, 201, 384, 240, (alpha << 24) | 0xca387f, 8)
-    @ui.rect(x, 206 + age * 245, 384, 3, (alpha << 24) | 0xffb7e2, 9)
+    fill, line = kind == :power ? [0x389568, 0xb7ffda] : [0xca387f, 0xffb7e2]
+    @ui.rect(x, 201, 384, 240, (alpha << 24) | fill, 8)
+    @ui.rect(x, 206 + age * 245, 384, 3, (alpha << 24) | line, 9)
   end
 
   def hp(x, name, actual, displayed, ink)

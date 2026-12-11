@@ -7,8 +7,10 @@ manager = WorldManager.new
   puts(manager.boxed? ? "\nWith Ruby Box" : "Without Ruby Box")
   puts "Hero: #{3.times.map { |index| manager.class_label(index) }.join(' | ')}"
   puts "Before patch: ATK #{manager.powers.join(' / ')}"
-  manager.apply_patch
-  puts "After patch:  ATK #{manager.powers.join(' / ')}"
+  manager.apply_patch(:power)
+  puts "Power patch:  ATK #{manager.powers.join(' / ')}"
+  manager.apply_patch(:cheat)
+  puts "Cheat patch:  ATK #{manager.powers.join(' / ')}"
   manager.worlds.each(&:attack)
   puts "Attack All:   Enemy HP #{manager.worlds.map(&:monster_hp).join(' / ')}"
   manager.toggle

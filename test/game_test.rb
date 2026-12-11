@@ -14,7 +14,10 @@ class GameTest < Minitest::Test
     assert_equal 1, heroes.map(&:class).uniq.size
     assert_equal [100, 100, 100], @manager.powers
 
-    @state.patch(1.0)
+    @state.patch(:power, 0.5)
+    assert_equal [200, 200, 200], heroes.map(&:attack_power)
+    assert_equal [true, true, true], 3.times.map { |i| @state.patch_changed?(i) }
+    @state.patch(:cheat, 1.0)
     assert_equal [9999, 9999, 9999], heroes.map(&:attack_power)
     assert_match(/問題/, @state.message)
     @state.attack([0, 1, 2], 2.0)
@@ -22,39 +25,55 @@ class GameTest < Minitest::Test
     assert_equal [9999, 9999, 9999], @state.motions.map(&:damage)
   end
 
-  def test_boxed_mode_loads_distinct_classes_and_only_patches_cheat
+  def test_boxed_mode_loads_distinct_classes_and_patches_each_target
     @state.toggle
     heroes = @manager.worlds.map(&:hero)
     assert_equal 3, heroes.map(&:class).uniq.size
     assert_equal [100, 100, 100], @manager.powers
     original = heroes.map { |hero| hero.method(:attack_power).source_location }
 
-    @state.patch(1.0)
+    @state.patch(:power, 0.5)
+    assert_equal [100, 200, 100], heroes.map(&:attack_power)
+    assert_equal [false, true, false], 3.times.map { |i| @state.patch_changed?(i) }
+    @state.patch(:cheat, 1.0)
+    assert_equal [false, false, true], 3.times.map { |i| @state.patch_changed?(i) }
     sources = heroes.map { |hero| hero.method(:attack_power).source_location }
-    assert_equal original.first(2), sources.first(2)
-    assert_equal WorldManager::PATCH, sources.last.first
-    assert_equal [100, 100, 9999], heroes.map(&:attack_power)
+    assert_equal original.first, sources[0]
+    assert_equal WorldManager::POWER_PATCH, sources[1].first
+    assert_equal WorldManager::CHEAT_PATCH, sources[2].first
+    assert_equal [100, 200, 9999], heroes.map(&:attack_power)
     assert_match(/成功/, @state.message)
 
     @state.attack([0, 1, 2], 2.0)
-    assert_equal [900, 900, 0], @manager.worlds.map(&:monster_hp)
+    assert_equal [900, 800, 0], @manager.worlds.map(&:monster_hp)
     assert_equal [960, 960, 1000], @manager.worlds.map(&:hero_hp)
-    assert_equal [100, 100, 9999], @state.motions.map(&:damage)
+    assert_equal [100, 200, 9999], @state.motions.map(&:damage)
+  end
+
+  def test_second_patch_can_be_power
+    @state.patch(:cheat, 1.0)
+    @state.patch(:power, 2.0)
+    assert_equal [200, 200, 200], @manager.powers
+
+    @state.toggle
+    @state.patch(:cheat, 3.0)
+    @state.patch(:power, 4.0)
+    assert_equal [100, 200, 9999], @manager.powers
   end
 
   def test_reset_and_toggle_rebuild_the_classes_and_health
     2.times do
       previous_classes = @manager.worlds.map { |world| world.hero.class }
-      @state.patch(1.0)
+      @state.patch(:cheat, 1.0)
       @state.attack([0, 1, 2], 2.0)
       @state.reset
       assert_empty previous_classes & @manager.worlds.map { |world| world.hero.class }
       assert_equal [100, 100, 100], @manager.powers
       assert_equal [1000, 1000, 1000], @manager.worlds.map(&:monster_hp)
       assert_equal [1000.0, 1000.0, 1000.0], @state.motions.map(&:monster_hp)
-      refute @state.patched
+      assert_nil @state.patch_kind
 
-      @state.patch(3.0)
+      @state.patch(:power, 3.0)
       @state.toggle
       assert_equal [100, 100, 100], @manager.powers
       assert_equal [1000, 1000, 1000], @manager.worlds.map(&:monster_hp)
@@ -77,7 +96,7 @@ class GameTest < Minitest::Test
   end
 
   def test_defeated_enemy_cannot_be_attacked_again
-    @state.patch(1.0)
+    @state.patch(:cheat, 1.0)
     @state.attack([0], 2.0)
     @state.attack([0], 4.0)
     assert_equal 0, @manager.worlds[0].monster_hp

@@ -5,11 +5,12 @@ class GameWindow < Gosu::Window
   WIDTH = 1280
   HEIGHT = 720
   BUTTONS = [
-    [28, 164, "1–3", "Attack", :attack_selected],
-    [204, 242, "SPACE", "Attack All", :attack_all],
-    [458, 314, "P", "Apply Cheat Patch", :patch],
-    [784, 154, "R", "Reset", :reset],
-    [950, 302, "B", "Switch Mode", :toggle]
+    [28, 145, "1–3", "Attack", :attack_selected],
+    [183, 195, "SPACE", "Attack All", :attack_all],
+    [388, 239, "W", "Apply Power Patch", :power_patch],
+    [637, 240, "P", "Apply Cheat Patch", :cheat_patch],
+    [887, 132, "R", "Reset", :reset],
+    [1029, 223, "B", "Switch Mode", :toggle]
   ].map(&:freeze).freeze
   MODE_BUTTONS = [[879, 178, "Without Ruby Box"], [1063, 189, "With Ruby Box"]].freeze
 
@@ -43,7 +44,8 @@ class GameWindow < Gosu::Window
     when Gosu::KB_1, Gosu::KB_2, Gosu::KB_3
       attack_world([Gosu::KB_1, Gosu::KB_2, Gosu::KB_3].index(id))
     when Gosu::KB_SPACE then attack_all
-    when Gosu::KB_P then patch
+    when Gosu::KB_W then power_patch
+    when Gosu::KB_P then cheat_patch
     when Gosu::KB_R then reset
     when Gosu::KB_B then toggle
     when Gosu::KB_ESCAPE then close
@@ -58,15 +60,7 @@ class GameWindow < Gosu::Window
   end
 
   def label(text, x, y, size, color: 0xfff8eee5, align: 0, face: :body, z: 10)
-    font = (@fonts[[size, face]] ||= begin
-      name, bold = case face
-      when :title then ["Georgia", true]
-      when :mono then ["Menlo", true]
-      else ["Hiragino Sans", false]
-      end
-      Gosu::Font.new(size, name: name, bold: bold)
-    end)
-    font.draw_text_rel(text.to_s, x, y, z, align, 0, 1, 1, color)
+    font_for(size, face).draw_text_rel(text.to_s, x, y, z, align, 0, 1, 1, color)
   end
 
   def shadow(x, y, width, z)
@@ -75,6 +69,17 @@ class GameWindow < Gosu::Window
   end
 
   private
+
+  def font_for(size, face)
+    @fonts[[size, face]] ||= begin
+      name, bold = case face
+      when :title then ["Georgia", true]
+      when :mono then ["Menlo", true]
+      else ["Hiragino Sans", false]
+      end
+      Gosu::Font.new(size, name: name, bold: bold)
+    end
+  end
 
   def seconds = Gosu.milliseconds / 1000.0
 
@@ -102,24 +107,36 @@ class GameWindow < Gosu::Window
   end
 
   def controls
+    title_font = font_for(20, :title)
+    key_font = font_for(15, :mono)
     BUTTONS.each do |x, width, key, title, action|
       hot = hit?(x, 549, width, 49)
-      primary = action == :patch
-      fill = primary ? 0xff60304b : 0xff252639
-      fill = primary ? 0xff803b60 : 0xff383b53 if hot
-      rect(x, 549, width, 49, primary ? 0xffd785a5 : 0xff4e5167)
-      rect(x + 1, 550, width - 2, 47, fill)
-      key_width = 18 + key.length * 10
-      rect(x + 11, 560, key_width, 27, 0xff141421)
-      label(key, x + 11 + key_width / 2, 565, 15, align: 0.5, color: 0xffeec7d9, face: :mono)
-      label(title, x + key_width + 25, 562, 21, face: :title)
+      edge, fill, hover = case action
+      when :power_patch then [0xff79ae93, 0xff234e41, 0xff32644f]
+      when :cheat_patch then [0xffd785a5, 0xff60304b, 0xff803b60]
+      else [0xff4e5167, 0xff252639, 0xff383b53]
+      end
+      rect(x, 549, width, 49, edge)
+      rect(x + 1, 550, width - 2, 47, hot ? hover : fill)
+      key_width = key_font.text_width(key).ceil + 16
+      title_width = title_font.text_width(title)
+      gap = 10
+      available_width = width - 20 - gap - key_width
+      scale = [available_width / title_width, 1.0].min
+      group_width = key_width + gap + title_width * scale
+      group_x = x + (width - group_width) / 2.0
+      title_y = 549 + (49 - title_font.height * scale) / 2.0
+
+      rect(group_x, 560, key_width, 27, 0xff141421)
+      label(key, group_x + key_width / 2.0, 565, 15, align: 0.5, color: 0xffeec7d9, face: :mono)
+      title_font.draw_text(title, group_x + key_width + gap, title_y, 10, scale, scale, 0xfff8eee5)
     end
   end
 
   def status
     rect(28, 618, 1224, 74, 0xff393041)
     rect(29, 619, 1222, 72, 0xff191621)
-    tone = if !@state.patched
+    tone = if !@state.patch_kind
       0xffdbcddd
     elsif @state.manager.boxed?
       0xffabe8c4
@@ -159,7 +176,8 @@ class GameWindow < Gosu::Window
 
   def attack_selected = attack_world(@state.selected)
   def attack_all = @state.attack([0, 1, 2], seconds)
-  def patch = @state.patch(seconds)
+  def power_patch = @state.patch(:power, seconds)
+  def cheat_patch = @state.patch(:cheat, seconds)
   def reset = @state.reset
   def toggle = @state.toggle
 end

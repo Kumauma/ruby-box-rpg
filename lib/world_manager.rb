@@ -2,7 +2,9 @@ class WorldManager
   WORLD_CODE = File.expand_path("world", __dir__)
   HERO = File.join(WORLD_CODE, "hero.rb")
   BATTLE = File.join(WORLD_CODE, "battle.rb")
-  PATCH = File.join(WORLD_CODE, "cheat_patch.rb")
+  POWER_PATCH = File.join(WORLD_CODE, "power_patch.rb")
+  CHEAT_PATCH = File.join(WORLD_CODE, "cheat_patch.rb")
+  PATCHES = { power: [1, POWER_PATCH].freeze, cheat: [2, CHEAT_PATCH].freeze }.freeze
   NAMES = ["Normal World", "Power World", "Cheat World"].freeze
 
   attr_reader :worlds, :mode
@@ -41,11 +43,12 @@ class WorldManager
     reset
   end
 
-  def apply_patch
+  def apply_patch(kind)
+    index, path = PATCHES.fetch(kind)
     if boxed?
-      @boxes.last.load(PATCH)
+      @boxes.fetch(index).load(path)
     else
-      load PATCH, @shared
+      load path, @shared
     end
   end
 

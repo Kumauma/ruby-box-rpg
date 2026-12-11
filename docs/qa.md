@@ -1,8 +1,29 @@
 # 想定 Q&A
 
-## 1. Module と何が違いますか？
+## 1. Module と何が違いますか？ Module を 3 つ使えば同じでは？
 
-Module は定数やメソッドをまとめ、名前空間や mixin として使えます。このデモの共有モードも、リセット用の名前空間に匿名 Module を使っています。Ruby Box はファイルの読み込み先を分け、同じファイルから Box ごとにクラスを定義したり、既存クラスへのパッチを Box 内に留めたりできます。 [Module](https://docs.ruby-lang.org/en/4.0/Module.html) · [Ruby Box の仕様](https://docs.ruby-lang.org/en/4.0/language/box_md.html)
+**一言で** このゲームの Hero だけなら、Module を 3 つ使っても同じ結果になります。違いが出るのは、String のような組み込みクラスへのパッチと、`require` したライブラリです。
+
+このデモの Without Ruby Box モードは、匿名 Module 1 つに `hero.rb` と `battle.rb` を `load` して、その Hero を 3 つの世界で共有しています。`load` の第 2 引数に渡す Module を 3 つに分ければ、Box を使わなくても Hero クラスは 3 つになります。2026年12月11日に Ruby 4.0.10 と `lib/world` のファイルで試すと、Power パッチを 2 つ目、Cheat パッチを 3 つ目の Module に読み込んだ結果は ATK 100 / 200 / 9999、一斉攻撃後の敵 HP 900 / 800 / 0 で、With Ruby Box モードと同じでした。ゲームでは、違いを見やすくするために自作の Hero を使っています。
+
+差が出るのは、Module では閉じ込められないものです。同じ環境で、String に `shout` メソッドを足すファイルを読み込み比べました。
+
+```ruby
+# string_patch.rb: class String; def shout = upcase + "!"; end
+box = Ruby::Box.new
+box.load("string_patch.rb")   # Box の中の "hi" は shout を持つ
+"hi".respond_to?(:shout)      #=> false（メインには届かない）
+
+m = Module.new
+load "string_patch.rb", m     # 組み込みの String は開かれない
+m::String == String           #=> false（m の中に別の String ができるだけ）
+
+lib = Ruby::Box.new
+lib.require("json")           # JSON は Box の中だけで読み込まれる
+defined?(JSON)                #=> nil
+```
+
+Module が分けるのは、そのファイルで定義した定数の置き場所です。Ruby Box は、組み込みクラスへのパッチや読み込んだライブラリも含めて、読み込んだ定義を Box ごとに分けます。Box が本当に必要になるのは、組み込みクラスやライブラリに当てたパッチを、同じプロセスのほかのコードから分けたい場面です。 [Module](https://docs.ruby-lang.org/en/4.0/Module.html) · [Kernel#load](https://docs.ruby-lang.org/en/4.0/Kernel.html#method-i-load) · [Ruby Box の仕様](https://docs.ruby-lang.org/en/4.0/language/box_md.html)
 
 ## 2. Refinements と何が違いますか？
 
@@ -38,4 +59,4 @@ Box の外でも、`box::Battle.new` のように Box 内のクラスのイン�
 
 ## 10. ゲーム開発に実用的ですか？
 
-この RPG は、クラス定義の違いを見比べる教材です。普通の攻撃力調整は設定データで表現できます。Box の特徴が役立つのは、同じ名前の戦闘クラスや同じライブラリの異なる挙動を、同一プロセスで並べて検証したい場合です。 [Ruby Box の仕様](https://docs.ruby-lang.org/en/4.0/language/box_md.html)
+この RPG は、クラス定義の違いを見比べる教材です。普通の攻撃力調整は設定データで表現できます。自作の戦闘クラスを分けるだけなら Module でも足ります（1 番）。Box の特徴が役立つのは、組み込みクラスへのパッチや同じライブラリの異なる挙動を、同一プロセスで並べて検証したい場合です。 [Ruby Box の仕様](https://docs.ruby-lang.org/en/4.0/language/box_md.html)

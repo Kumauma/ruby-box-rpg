@@ -66,7 +66,7 @@ style: |
   .cheat { --accent: #f1b4df; }
   section.boxes { display: grid; grid-template-columns: 1.72fr 1fr; grid-template-rows: auto 1fr auto 1fr; column-gap: 34px; }
   section.boxes h2 { grid-column: 1 / -1; }
-  section.boxes > pre { grid-row: 3; grid-column: 1; font-size: 25px; }
+  section.boxes > pre { grid-row: 3; grid-column: 1; font-size: 24px; line-height: 1.5; }
   section.boxes > .box-list { grid-row: 3; grid-column: 2; display: grid; gap: 14px; align-self: center; }
   .box-list .world-card { padding: 20px 23px; text-align: left; display: flex; justify-content: space-between; font-size: 29px; }
   .box-list .world-card span { color: #f8ecdf; }
@@ -142,6 +142,9 @@ end
 ## Box ごとに Hero を読み込む
 
 ```ruby
+PATCHES = { power: [1, POWER_PATCH],
+            cheat: [2, CHEAT_PATCH] }
+
 @boxes = Array.new(3) do
   box = Ruby::Box.new
   box.load(HERO)

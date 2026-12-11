@@ -75,7 +75,7 @@ Okayama.rb · 2026年12月11日 · 持ち時間 5 分（300 秒）
 
 ### 5 · 2:08–2:44（36 秒）Box ごとに Hero を読み込む
 
-スライドを送る。左の `Ruby::Box.new`、その下の二つの `load`、右の三つの Box、左下の `@boxes.fetch(index).load(path)` の順に指す。
+スライドを送る。左の `Ruby::Box.new`、その下の二つの `load`、右の三つの Box、左下の `@boxes.fetch(index).load(path)` の順に指す。「二つ目」「三つ目」と言うところで、左上の `PATCHES` の `1` と `2` を指す（0 から数えるので、1 が二つ目の Box）。
 
 > まず、ここで Box を三つ作ります。各 Box に、同じ Hero と Battle のファイルを読み込みます。右を見ると、それぞれの Box に Hero がありますね。同じファイルからできた、別々のクラスです。
 >

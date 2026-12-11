@@ -77,7 +77,7 @@ Okayama.rb · 2026년 12월 11일 · 발표 시간 5분(300초)
 
 ### 5 · 2:08–2:44 (36초) Box마다 Hero를 읽어 들이기
 
-슬라이드를 넘깁니다. 왼쪽 `Ruby::Box.new`, 바로 아래 두 `load` 줄, 오른쪽 세 Box, 왼쪽 아래 `@boxes.fetch(index).load(path)` 순으로 가리킵니다.
+슬라이드를 넘깁니다. 왼쪽 `Ruby::Box.new`, 바로 아래 두 `load` 줄, 오른쪽 세 Box, 왼쪽 아래 `@boxes.fetch(index).load(path)` 순으로 가리킵니다. 「두 번째」「세 번째」라고 말할 때 왼쪽 위 `PATCHES`의 `1`과 `2`를 가리킵니다(0부터 세므로 1이 두 번째 Box).
 
 > 먼저 여기서 Box를 세 개 만듭니다. 모든 Box에 같은 Hero와 Battle 파일을 읽어 들입니다. 오른쪽을 보면 Box마다 Hero가 있죠. 같은 파일에서 만든 별개의 클래스입니다.
 >
